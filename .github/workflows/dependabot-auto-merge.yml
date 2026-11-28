@@ -32,9 +32,12 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    # `queue: max` keeps every run that waits for the one in progress, in the order they started
-    # waiting. The default keeps one and cancels it when another arrives, so a re-run of a run for
-    # an older head would cancel the waiting run for the head and leave its required check cancelled.
+    # `queue: max` keeps up to 100 runs waiting for the one in progress, in the order they started
+    # waiting, and cancels a run that arrives while 100 wait. The default keeps one and cancels it
+    # when another arrives, so a re-run of a run for an older head would cancel the waiting run for
+    # the head and leave its required check cancelled. A re-run uses the workflow of its own commit,
+    # so a re-run of a run whose workflow has no `queue: max` may still do that. A cancelled check
+    # reports again when the run for the head is re-run.
     concurrency:
       group: dependabot-auto-merge-${{ github.event.pull_request.number }}
       queue: max
