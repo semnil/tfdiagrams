@@ -2,7 +2,7 @@
 # Checks that dependabot-auto-merge.yml reports `auto-merge` on every pull request: only pull_request starts it, with
 # no filter, the job has no condition of its own, and its two steps alone are limited to pull requests dependabot[bot]
 # opened; a failure of the metadata step lets the job go on to the deciding step, and the runs for one pull request
-# share a concurrency group that queues its waiting runs (`queue: max`).
+# share a concurrency group that queues its waiting runs (`queue: max`); the workflow itself has no group.
 # Then runs the step that decides, against a fake gh that answers the pull request's
 # commit list, head and auto-merge state from fixtures, for each metadata outcome, update type and commit history:
 # auto-merge is enabled (pinned to the head) only for a patch or minor fetch-metadata classified whose pull request
@@ -52,6 +52,8 @@ expect 'the runs for one pull request share a concurrency group' "$(yq -r '.jobs
 # The default queue keeps one waiting run and cancels it when another arrives (dependabot-auto-merge.yml:43).
 expect 'the concurrency group for the pull request queues its waiting runs' "$(yq -r '.jobs.auto-merge.concurrency.queue' "$workflow_path")" 'max'
 expect 'no run for the pull request cancels the one in progress' "$(yq -r '.jobs.auto-merge.concurrency.cancel-in-progress' "$workflow_path")" 'null'
+# A group on the whole workflow would hold or cancel the job's runs whatever the job sets.
+expect 'the workflow has no concurrency group of its own' "$(yq -r 'has("concurrency")' "$workflow_path")" 'false'
 
 yq -r '.jobs.auto-merge.steps[1].run' "$workflow_path" > "$work/step.sh"
 mkdir "$work/bin"
