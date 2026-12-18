@@ -31,4 +31,4 @@ CLI `tfdot` turns `terraform graph` DOT output into an image:
 - `release.yml` keeps its file name and its `release` environment: the PyPI trusted publisher names both, and renaming either stops the upload.
 - Rebase merging is disabled in the repository settings. `tag-release.yml` finds a version bump by comparing the tested commit with its first parent, and relies on that parent being the previous tip of master.
 - tfdiagrams is a product, not a study repository: users install the PyPI package and the Docker images. Treat a security alert as one that may reach released users: find where the affected component is used (the PyPI install, the published Docker images, CI or release tooling), and check the fix in what each of those places installs. A `poetry.lock` update reaches CI, not a user's `pip install` and not the image, which installs the package from PyPI (`Dockerfile`).
-- Closed decisions (what was chosen and what was turned down) are in `docs/decisions/`.
+- The documents describe tfdiagrams as it is. Closed decisions, what was turned down and what led to them are not written in this repository.
