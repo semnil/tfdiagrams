@@ -34,12 +34,57 @@ import diagrams.aws.storage
 import os
 import pydot
 import re
+import unicodedata
 
 EXCLUDE_NODES = [
     # global
     'output',
     'var',
 ]
+
+
+FONT_SIZE = 13
+# The widths of sans-serif characters, relative to the font size.
+CHARACTER_WIDTH = 0.6
+UPPERCASE_WIDTH = 0.75
+EAST_ASIAN_WIDTH = 1.0
+# Inches.
+ICON_WIDTH = 1.4
+RANK_SEPARATION = 0.5
+LABEL_GAP = 0.2
+
+
+def resource_type(address_items):
+    """Returns the resource type in a Terraform address split at its dots, or None when it has none.
+
+    The type follows the module path (module.<name>, repeated) and the mode of a data source or an ephemeral resource.
+    """
+    items = list(address_items)
+    while items and items[0] == 'module':
+        items = items[2:]
+    if items and items[0] in ('data', 'ephemeral'):
+        items = items[1:]
+    return items[0] if items else None
+
+
+def text_width(text):
+    """Estimates the width of a label line in inches."""
+    width = 0
+    for character in text:
+        if unicodedata.east_asian_width(character) in ('W', 'F'):
+            width += EAST_ASIAN_WIDTH
+        elif character.isupper():
+            width += UPPERCASE_WIDTH
+        else:
+            width += CHARACTER_WIDTH
+    return width * FONT_SIZE / 72
+
+
+def label_overflow(nodes):
+    """Returns how many inches the widest label line of the nodes with an icon exceeds the icon's width, 0 when none does."""
+    lines = [line for node in nodes if node.get_image() for line in node.get_label().split('\\n')]
+    widest = max((text_width(line) for line in lines), default=0)
+    return max(0.0, widest - ICON_WIDTH)
 
 
 class BlankGraph(Diagram):
@@ -53,7 +98,7 @@ class Diagram:
         node.set_fixedsize('true')
         node.set_fontcolor('#2D3436')
         node.set_height(2.2)
-        node.set_width(1.4)
+        node.set_width(ICON_WIDTH)
         node.set_style('rounded')
         node.set_shape('none')
 
@@ -64,11 +109,9 @@ class Diagram:
         else:
             label_items = node_name.replace('"', '').split('.')
         resource_instance = None
-        for i in label_items:
-            if i in resources.RESOURCES_MAP:
-                if resources.RESOURCES_MAP[i]:
-                    resource_instance = eval('diagrams.' + resources.RESOURCES_MAP[i] + '()')
-                    break
+        icon = resources.RESOURCES_MAP.get(resource_type(label_items))
+        if icon:
+            resource_instance = eval('diagrams.' + icon + '()')
 
         if resource_instance:
             node.set_image(resource_instance._load_icon())
@@ -136,7 +179,7 @@ class Diagram:
             new_graph.set_graph_defaults(fontcolor='#2D3436', fontname='sans-serif', fontsize=15,
                                          label='"' + self.name + '"')
             #                              nodesep=0.60, pad=2.0, rankdir='LR', ranksep=2.30, splines='ortho')
-            new_graph.set_node_defaults(fontcolor='#2D3436', fontname='sans-serif', fontsize=13,
+            new_graph.set_node_defaults(fontcolor='#2D3436', fontname='sans-serif', fontsize=FONT_SIZE,
                         imagescale='true', labelloc='b', shape='box')
 
             new_graph.set_rankdir("RL")
@@ -182,6 +225,18 @@ class Diagram:
                 if len(items) == 0:
                     new_edge = pydot.Edge(source_name, destination_name)
                     new_graph.add_edge(new_edge)
+
+            # make room for labels wider than their icon: between ranks, inside each subgraph and at the sides
+            overflow = side_overflow = label_overflow(new_graph.get_node_list())
+            for subgraph in new_graph.get_subgraph_list():
+                subgraph_overflow = label_overflow(subgraph.get_node_list())
+                if subgraph_overflow:
+                    subgraph.set_margin(round((subgraph_overflow / 2 + LABEL_GAP) * 72))
+                overflow = max(overflow, subgraph_overflow)
+            if overflow:
+                new_graph.set_ranksep(round(max(RANK_SEPARATION, overflow + LABEL_GAP), 2))
+            if side_overflow:
+                new_graph.set_pad(f'"{side_overflow / 2 + LABEL_GAP:.2f},{LABEL_GAP}"')
 
             # output graph file
             new_graph.write(self.filename, format=self.outformat, prog='dot')

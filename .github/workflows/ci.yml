@@ -43,3 +43,5 @@ jobs:
           persist-credentials: false
       - name: Run the release workflow tests
         run: bash .github/tests/release-test.sh
+      - name: Run the release watch tests
+        run: bash .github/tests/release-watch-test.sh
