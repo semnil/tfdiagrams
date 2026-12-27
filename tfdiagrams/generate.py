@@ -34,6 +34,7 @@ import diagrams.aws.storage
 import os
 import pydot
 import re
+import unicodedata
 
 EXCLUDE_NODES = [
     # global
@@ -43,8 +44,10 @@ EXCLUDE_NODES = [
 
 
 FONT_SIZE = 13
-# The width of an average sans-serif character, relative to the font size.
+# The widths of sans-serif characters, relative to the font size.
 CHARACTER_WIDTH = 0.6
+UPPERCASE_WIDTH = 0.75
+EAST_ASIAN_WIDTH = 1.0
 # Inches.
 ICON_WIDTH = 1.4
 RANK_SEPARATION = 0.5
@@ -64,10 +67,23 @@ def resource_type(address_items):
     return items[0] if items else None
 
 
+def text_width(text):
+    """Estimates the width of a label line in inches."""
+    width = 0
+    for character in text:
+        if unicodedata.east_asian_width(character) in ('W', 'F'):
+            width += EAST_ASIAN_WIDTH
+        elif character.isupper():
+            width += UPPERCASE_WIDTH
+        else:
+            width += CHARACTER_WIDTH
+    return width * FONT_SIZE / 72
+
+
 def label_overflow(nodes):
     """Returns how many inches the widest label line of the nodes with an icon exceeds the icon's width, 0 when none does."""
     lines = [line for node in nodes if node.get_image() for line in node.get_label().split('\\n')]
-    widest = max((len(line) for line in lines), default=0) * FONT_SIZE * CHARACTER_WIDTH / 72
+    widest = max((text_width(line) for line in lines), default=0)
     return max(0.0, widest - ICON_WIDTH)
 
 

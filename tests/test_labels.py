@@ -45,3 +45,13 @@ def test_labels_that_fit_leave_the_layout_as_it_is(draw, node):
     graph = draw(f'digraph {{ "{node}"; }}')
     assert graph.get_ranksep() is None
     assert graph.get_pad() is None
+
+
+# The widths in pixels at 96 dpi, measured in the Docker image.
+@pytest.mark.parametrize('line, pixels', [
+    ('aws_ec2_transit_gateway_vpc_attachment', 343),
+    ('.PRODUCTION_WAREHOUSE_MAIN_WWW', 345),
+    ('.本番環境の注文データを保存する置き場所', 327),
+])
+def test_the_estimated_width_covers_the_drawn_line(line, pixels):
+    assert pixels / 96 <= generate.text_width(line) <= pixels / 96 * 1.25
