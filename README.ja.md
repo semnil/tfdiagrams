@@ -46,4 +46,6 @@ docker run --rm -it \
 2. master で CI が成功すると、`tag-release.yml` がマージされたコミットに版のタグ (例: `0.5.3`) を付け、自動生成のノート付きで GitHub Release の下書きを作る。
 3. 必要ならノートを編集し、下書きを公開する。公開すると `release.yml` が起動し、タグが `pyproject.toml` の版と一致することを確かめてから、パッケージを PyPI にアップロードし、続いて Docker イメージを Docker Hub と GHCR に push する。
 
+Terraform か diagrams の更新では、`release-watch.yml` が手順 1 を行う。毎日、`Dockerfile` の `hashicorp/terraform` のベースイメージと、`pyproject.toml` の `diagrams` の要求を、最新のタグのものと比べる。どちらかが違えば、次のパッチ版に上げる pull request を作り、自動マージを有効にする。`pyproject.toml` の版にタグが無いあいだと、自分が作った pull request が開いているあいだは失敗する。
+
 マージした版上げで CI が失敗したら、再実行する。成功すると `tag-release.yml` がもう一度走る。Release はパッケージより先に公開される。`release.yml` が失敗したら、失敗したジョブを再実行する。手で push したタグからは何も起動しない。
