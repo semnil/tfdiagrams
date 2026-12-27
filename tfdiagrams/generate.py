@@ -42,6 +42,19 @@ EXCLUDE_NODES = [
 ]
 
 
+def resource_type(address_items):
+    """Returns the resource type in a Terraform address split at its dots, or None when it has none.
+
+    The type follows the module path (module.<name>, repeated) and the mode of a data source or an ephemeral resource.
+    """
+    items = list(address_items)
+    while items and items[0] == 'module':
+        items = items[2:]
+    if items and items[0] in ('data', 'ephemeral'):
+        items = items[1:]
+    return items[0] if items else None
+
+
 class BlankGraph(Diagram):
     def __exit__(self, exc_type, exc_value, traceback):
         # self.render()
@@ -64,11 +77,9 @@ class Diagram:
         else:
             label_items = node_name.replace('"', '').split('.')
         resource_instance = None
-        for i in label_items:
-            if i in resources.RESOURCES_MAP:
-                if resources.RESOURCES_MAP[i]:
-                    resource_instance = eval('diagrams.' + resources.RESOURCES_MAP[i] + '()')
-                    break
+        icon = resources.RESOURCES_MAP.get(resource_type(label_items))
+        if icon:
+            resource_instance = eval('diagrams.' + icon + '()')
 
         if resource_instance:
             node.set_image(resource_instance._load_icon())
