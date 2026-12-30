@@ -2,7 +2,7 @@
 
 ## Conventions
 
-- **Override of the global CLAUDE.md's 「ドキュメント」 language rule**: this file is written entirely in English, and each document is maintained in English at its path with a Japanese version beside it as `<name>.ja.md`
+- **Override of the language rule in the global rules' `rules-documents.md`**: this file is written entirely in English, and each document is maintained in English at its path with a Japanese version beside it as `<name>.ja.md`
 
 ## Commands
 
@@ -27,7 +27,7 @@ CLI `tfdot` turns `terraform graph` DOT output into an image:
 ## Gotchas
 
 - The version lives in two files that must stay in sync: `version` in `pyproject.toml` and the `ARG TFDIAGRAMS_VERSION` default in `Dockerfile`. `tests/test_tfdiagrams.py::test_dockerfile_default_version` fails if they drift — bump both together. For the full release flow, see README.md "Release".
-- Opening a PR triggers the `Example` workflow (`.github/workflows/workflow.yml`): it rebuilds `example/count/graph.png` from your branch and pushes the update back onto the branch (commit and push are skipped for Dependabot).
+- **Override of the global rules' `rules-ci.md`, which keeps CI from writing to a pull request branch**: opening a PR triggers the `Example` workflow (`.github/workflows/workflow.yml`), which rebuilds `example/count/graph.png` from your branch and pushes the update back onto the branch (commit and push are skipped for Dependabot). It pushes that one file, with the token of a GitHub App, so the checks run again on the commit it adds.
 - `release-watch.yml` releases a Terraform or diagrams update by comparing `Dockerfile` and `pyproject.toml` with the latest tag. The `hashicorp/terraform` base image is therefore a full `X.Y.Z` tag: with `X.Y`, a Terraform patch release changes no file and starts no release.
 - `release-watch.yml` and the `Example` workflow share a GitHub App (the variable `APP_ID` and the secret `PRIVATE_KEY`), which needs write access to Contents and to Pull requests.
 - `release.yml` keeps its file name and its `release` environment: the PyPI trusted publisher names both, and renaming either stops the upload.
