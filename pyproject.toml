@@ -7,7 +7,7 @@ authors = ["Tetsuya Shinone <info@semnil.com>"]
 [tool.poetry.dependencies]
 python = "^3.12"
 pydot = "^4.0.1"
-diagrams = "^0.25.1"
+diagrams = "^0.26.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.2.0"
